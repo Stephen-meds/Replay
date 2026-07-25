@@ -1,5 +1,5 @@
 
-            <span class="pill score-field" title="Debug compare gain for the soundfont path only">SF cmp <input id="soundfontCompareVolume" type="range" min="0" max="0.20" step="0.01" value="0.20" style="width:110px"><span class="mono" id="soundfontCompareVolumeInfo">0.20x</span></span>
+            <span class="pill score-field" title="Debug compare gain for the soundfont path only">SF cmp <input id="soundfontCompareVolume" type="range" min="0" max="0.20" step="0.01" value="0.20" [...]
 
 
 
@@ -86,7 +86,7 @@ function soundfontOutput(ctx){
   setupEqFilter(eqLow, 'lowshelf', 180, soundfontEqLow(), soundfontEqLowQ(), now);
   setupEqFilter(eqMid, 'peaking', 1200, soundfontEqMid(), soundfontEqMidQ(), now);
   setupEqFilter(eqHigh, 'highshelf', 5200, soundfontEqHigh(), soundfontEqHighQ(), now);
-  out.gain.setValueAtTime(0.18, now);
+  out.gain.setValueAtTime(0.58, now);
   bus.gain.setValueAtTime(pipelineVolume() * soundfontCompareVolume(), now);
   input.connect(dry);
   dry.connect(comp);
