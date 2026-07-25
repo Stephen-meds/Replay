@@ -1,0 +1,106 @@
+
+            <span class="pill score-field" title="Debug compare gain for the soundfont path only">SF cmp <input id="soundfontCompareVolume" type="range" min="0" max="0.20" step="0.01" value="0.20" style="width:110px"><span class="mono" id="soundfontCompareVolumeInfo">0.20x</span></span>
+
+
+
+11270
+function audioOutput(ctx){
+  if(previewLimiter) return previewLimiter.input;
+  const input = ctx.createGain();
+  const dry = ctx.createGain();
+  const wet = ctx.createGain();
+  const damp = ctx.createBiquadFilter();
+  const conv = ctx.createConvolver();
+  const comp = ctx.createDynamicsCompressor();
+  const eqLow = ctx.createBiquadFilter();
+  const eqMid = ctx.createBiquadFilter();
+  const eqHigh = ctx.createBiquadFilter();
+  const analyser = ctx.createAnalyser();
+  const out = ctx.createGain();
+  const bus = ctx.createGain();
+  const now = ctx.currentTime;
+  const wetAmt = synthReverbWet();
+  dry.gain.setValueAtTime(Math.max(0.2, 1 - wetAmt * 0.45), now);
+  wet.gain.setValueAtTime(wetAmt, now);
+  damp.type = 'lowpass';
+  damp.frequency.setValueAtTime(synthReverbDamp(), now);
+  damp.Q.setValueAtTime(0.5, now);
+  conv.buffer = makeReverbImpulse(ctx, synthReverbRoom(), synthReverbDamp());
+  comp.threshold.setValueAtTime(-22, now);
+  comp.knee.setValueAtTime(22, now);
+  comp.ratio.setValueAtTime(10, now);
+  comp.attack.setValueAtTime(0.003, now);
+  comp.release.setValueAtTime(0.16, now);
+  setupEqFilter(eqLow, 'lowshelf', 180, synthEqLow(), synthEqLowQ(), now);
+  setupEqFilter(eqMid, 'peaking', 1200, synthEqMid(), synthEqMidQ(), now);
+  setupEqFilter(eqHigh, 'highshelf', 5200, synthEqHigh(), synthEqHighQ(), now);
+  analyser.fftSize = 1024;
+  analyser.smoothingTimeConstant = 0.76;
+  out.gain.setValueAtTime(0.58, now);
+  bus.gain.setValueAtTime(pipelineVolume(), now);
+  input.connect(dry);
+  dry.connect(comp);
+  input.connect(damp);
+  damp.connect(conv);
+  conv.connect(wet);
+  wet.connect(comp);
+  comp.connect(eqLow);
+  eqLow.connect(eqMid);
+  eqMid.connect(eqHigh);
+  eqHigh.connect(analyser);
+  analyser.connect(out);
+  out.connect(bus);
+  bus.connect(masterOutput(ctx));
+  previewLimiter = {input, dry, wet, damp, conv, comp, eqLow, eqMid, eqHigh, analyser, out, bus};
+  activePreview.push(input, dry, wet, damp, conv, comp, eqLow, eqMid, eqHigh, analyser, out, bus);
+  startRwaveWitnessLoop();
+  return input;
+}
+function soundfontOutput(ctx){
+  if(soundfontLimiter) return soundfontLimiter.input;
+  const input = ctx.createGain();
+  const dry = ctx.createGain();
+  const wet = ctx.createGain();
+  const damp = ctx.createBiquadFilter();
+  const conv = ctx.createConvolver();
+  const comp = ctx.createDynamicsCompressor();
+  const eqLow = ctx.createBiquadFilter();
+  const eqMid = ctx.createBiquadFilter();
+  const eqHigh = ctx.createBiquadFilter();
+  const out = ctx.createGain();
+  const bus = ctx.createGain();
+  const now = ctx.currentTime;
+  input.gain.setValueAtTime(soundfontInputTrim(), now);
+  const wetAmt = soundfontReverbWet();
+  dry.gain.setValueAtTime(Math.max(0.2, 1 - wetAmt * 0.45), now);
+  wet.gain.setValueAtTime(wetAmt, now);
+  damp.type = 'lowpass';
+  damp.frequency.setValueAtTime(soundfontReverbDamp(), now);
+  damp.Q.setValueAtTime(0.5, now);
+  conv.buffer = makeReverbImpulse(ctx, soundfontReverbRoom(), soundfontReverbDamp());
+  comp.threshold.setValueAtTime(-20, now);
+  comp.knee.setValueAtTime(12, now);
+  comp.ratio.setValueAtTime(6, now);
+  comp.attack.setValueAtTime(0.004, now);
+  comp.release.setValueAtTime(0.12, now);
+  setupEqFilter(eqLow, 'lowshelf', 180, soundfontEqLow(), soundfontEqLowQ(), now);
+  setupEqFilter(eqMid, 'peaking', 1200, soundfontEqMid(), soundfontEqMidQ(), now);
+  setupEqFilter(eqHigh, 'highshelf', 5200, soundfontEqHigh(), soundfontEqHighQ(), now);
+  out.gain.setValueAtTime(0.18, now);
+  bus.gain.setValueAtTime(pipelineVolume() * soundfontCompareVolume(), now);
+  input.connect(dry);
+  dry.connect(comp);
+  input.connect(damp);
+  damp.connect(conv);
+  conv.connect(wet);
+  wet.connect(comp);
+  comp.connect(eqLow);
+  eqLow.connect(eqMid);
+  eqMid.connect(eqHigh);
+  eqHigh.connect(out);
+  out.connect(bus);
+  bus.connect(masterOutput(ctx));
+  soundfontLimiter = {input, dry, wet, damp, conv, comp, eqLow, eqMid, eqHigh, out, bus};
+  activePreview.push(input, dry, wet, damp, conv, comp, eqLow, eqMid, eqHigh, out, bus);
+  return input;
+11370
